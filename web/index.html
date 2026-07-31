@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kukirin G2 — Safe mode</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --muted: #6e6e73;
+    --line: #d9d9de;
+    --accent: #259e66;
+    --warn: #c8791a;
+    --err: #c62f2f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f7;
+      --muted: #98989f;
+      --line: #38383a;
+      --accent: #30c07c;
+      --warn: #e0993a;
+      --err: #e35d5d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  header {
+    width: 100%; max-width: 420px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 15px; font-weight: 600; color: var(--muted); margin: 0; }
+  .icon-btn {
+    background: none; border: 0; cursor: pointer;
+    font-size: 20px; color: var(--muted); padding: 4px 8px; border-radius: 8px;
+  }
+  .icon-btn:hover { background: var(--line); }
+
+  .status { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #8e8e93; flex: none; }
+  .dot.ok { background: var(--accent); }
+  .dot.busy { background: var(--warn); }
+  .dot.bad { background: var(--err); }
+
+  #bigBtn {
+    width: 220px; height: 220px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.25);
+    background: var(--accent); color: #fff;
+    font: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    transition: background .2s, transform .08s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #bigBtn:active:not(:disabled) { transform: scale(.97); }
+  #bigBtn:disabled { background: #8e8e93; cursor: not-allowed; opacity: .55; }
+  #bigBtn .glyph { font-size: 42px; line-height: 1; }
+  #bigBtn .main { font-size: 21px; font-weight: 600; }
+  #bigBtn .sub { font-size: 13px; opacity: .85; }
+
+  .secondary {
+    background: none; border: 0; color: var(--muted);
+    font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline;
+  }
+  .secondary:disabled { opacity: .4; cursor: not-allowed; text-decoration: none; }
+
+  #outcome { min-height: 48px; text-align: center; font-size: 14px; max-width: 420px; }
+  #outcome .head { font-weight: 600; font-size: 16px; display: block; }
+  #outcome .detail { color: var(--muted); font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+  .ok-text { color: var(--accent); }
+  .warn-text { color: var(--warn); }
+  .err-text { color: var(--err); }
+
+  .card {
+    width: 100%; max-width: 420px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px; font-size: 13px;
+  }
+  .card.warn { background: color-mix(in srgb, var(--warn) 12%, var(--card)); }
+  .card h2 { margin: 0 0 8px; font-size: 14px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); }
+
+  dialog {
+    width: min(560px, 94vw); max-height: 86vh;
+    border: 1px solid var(--line); border-radius: 14px; padding: 0;
+    background: var(--card); color: var(--text);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  .sheet-head {
+    position: sticky; top: 0; background: var(--card);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; border-bottom: 1px solid var(--line);
+  }
+  .sheet-head strong { font-size: 15px; }
+  .sheet-body { padding: 16px; overflow-y: auto; max-height: calc(86vh - 56px); }
+  .sheet-body h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 6px; }
+  .sheet-body h3:first-child { margin-top: 0; }
+  pre {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px; overflow-x: auto; font-size: 11.5px; line-height: 1.5;
+    font-family: ui-monospace, Menlo, Consolas, monospace; margin: 0;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 12.5px; }
+  .kv span:last-child { font-family: ui-monospace, Menlo, Consolas, monospace; text-align: right; word-break: break-all; }
+  .missing { color: var(--warn); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .btn-row button {
+    flex: 1 1 auto; padding: 9px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .btn-row button:hover { border-color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kukirin G2</h1>
+  <button class="icon-btn" id="openDiag" title="Diagnose" aria-label="Diagnose">⚙</button>
+</header>
+
+<div id="configCard" class="card warn" hidden>
+  <h2>⚠ Configuratie nog niet ingevuld</h2>
+  <ul id="configIssues"></ul>
+</div>
+
+<div id="envCard" class="card warn" hidden>
+  <h2>⚠ Deze browser kan geen Bluetooth</h2>
+  <div id="envDetail" style="color:var(--muted)"></div>
+</div>
+
+<div class="status">
+  <span class="dot" id="dot"></span>
+  <span id="statusText">Niet verbonden</span>
+</div>
+
+<button id="connectBtn" class="secondary">Verbind met scooter</button>
+
+<button id="bigBtn" disabled>
+  <span class="glyph">🐢</span>
+  <span class="main">Safe mode aan</span>
+  <span class="sub">25 km/u</span>
+</button>
+
+<button id="offBtn" class="secondary" hidden disabled>Safe mode uit</button>
+
+<div id="outcome"></div>
+
+<dialog id="diag">
+  <div class="sheet-head">
+    <strong>Diagnose</strong>
+    <button class="icon-btn" id="closeDiag">✕</button>
+  </div>
+  <div class="sheet-body">
+    <h3>Omgeving</h3>
+    <div id="envRows"></div>
+
+    <h3>Configuratie</h3>
+    <div id="configRows"></div>
+
+    <h3>GATT van verbonden apparaat</h3>
+    <pre id="gattDump">Nog niet verbonden.</pre>
+
+    <h3>Log</h3>
+    <pre id="logDump">Leeg.</pre>
+
+    <div class="btn-row">
+      <button id="copyReport">Kopieer rapport</button>
+      <button id="clearLog">Log wissen</button>
+      <button id="forgetBtn">Vergeet apparaat</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ⚙️  DIT IS HET ENIGE BLOK DAT JE HOEFT AAN TE PASSEN
+   ══════════════════════════════════════════════════════════════════════════
+
+   Vul hieronder de UUIDs en command-bytes in die je uit nRF Connect of uit de
+   gedecompileerde APK haalt. Zie ios/PROTOCOL-SNIFFING.md voor stap-voor-stap
+   instructies om die waarden te vinden.
+
+   Zolang deze velden leeg zijn draait de pagina gewoon, maar toont hij
+   bovenaan precies wat er nog ontbreekt.
+
+   ⚠️  VERSCHIL MET DE iOS-APP: Web Bluetooth láát je geen services opvragen
+   die je niet vooraf hebt opgegeven. serviceUUID is hier dus VERPLICHT — je
+   kunt de GATT-tabel niet blind uitlezen zoals de native app dat kan. Gebruik
+   nRF Connect (gratis, ook op iPhone) om hem te vinden, of zet kandidaten in
+   probeServiceUUIDs hieronder.
+   ────────────────────────────────────────────────────────────────────────── */
+
+const BLEConfig = {
+
+  // ═══ 1. APPARAAT HERKENNEN ═══════════════════════════════════════════════
+  //
+  // ⚠️  LET OP: hier geldt "begint met", niet "bevat" (Web Bluetooth kent
+  //     alleen namePrefix). Vul dus het BEGIN van de naam in.
+  //     Laat leeg om bij het verbinden alle apparaten in de kiezer te zien —
+  //     dat is tijdens het zoeken meestal handiger.
+  deviceNamePrefixes: [
+    // "VUL_HIER_HET_BEGIN_VAN_DE_NAAM_IN",
+  ],
+
+  // ═══ 2. UUIDs ════════════════════════════════════════════════════════════
+  //
+  // Formaat: "FFE0" of "0000FFE0-0000-1000-8000-00805F9B34FB". Beide werken.
+
+  // ⚠️ VERPLICHT in de webversie (zie uitleg hierboven).
+  serviceUUID: "",
+
+  // ⚠️ VERPLICHT. In nRF Connect de characteristic met WRITE of WRITE NO RESPONSE.
+  writeCharacteristicUUID: "",
+
+  // Optioneel. De characteristic met NOTIFY of INDICATE.
+  notifyCharacteristicUUID: "",
+
+  // Optioneel: extra services die je ook wilt kunnen uitlezen in Diagnose.
+  // Handig als je nog niet zeker weet welke service de juiste is — zet hier de
+  // kandidaten uit nRF Connect in, dan verschijnen ze in de GATT-dump.
+  probeServiceUUIDs: [],
+
+  // ═══ 3. COMMANDO-BYTES ═══════════════════════════════════════════════════
+  //
+  // ⚠️ VERPLICHT. Schrijfwijze (dit zijn GEEN echte waarden):
+  //      safeModeOn: [0x01, 0x02, 0x03],
+  safeModeOn: [],
+
+  // Optioneel. Laat leeg en de "Safe mode uit"-knop verschijnt niet.
+  safeModeOff: [],
+
+  // Optioneel: commando's die de scooter eerst wil ontvangen (login/unlock).
+  // Worden in volgorde verstuurd, direct na het verbinden.
+  //      handshake: [[0xAA, 0xBB], [0xCC]],
+  handshake: [],
+  handshakeDelayMs: 150,
+
+  // "withResponse" of "withoutResponse" — kijk in nRF Connect naar de property
+  // van de write-characteristic. Staat er alleen WRITE NO RESPONSE, kies dan
+  // "withoutResponse".
+  writeType: "withResponse",
+
+  // ═══ 4. CHECKSUM / FRAMING (optioneel) ═══════════════════════════════════
+  //
+  // Laatste bewerking vlak vóór het versturen. Weet je nog niet of er een
+  // checksum bij moet, laat dit dan staan zoals het staat.
+  finalize(payload) {
+    // Variant A — XOR van alle bytes erachter:
+    // return [...payload, payload.reduce((a, b) => a ^ b, 0)];
+
+    // Variant B — som modulo 256 erachter:
+    // return [...payload, payload.reduce((a, b) => (a + b) & 0xff, 0)];
+
+    // Variant C — som modulo 256, twee-complement:
+    // return [...payload, (256 - payload.reduce((a, b) => (a + b) & 0xff, 0)) & 0xff];
+
+    return payload;
+  },
+
+  // ═══ 5. BEVESTIGING HERKENNEN ════════════════════════════════════════════
+  //
+  // Bytes die in het antwoord moeten voorkomen om het als "gelukt" te tellen.
+  // Laat leeg als je het antwoordformaat nog niet kent.
+  ackMatch: [],
+
+  // Op welke positie ackMatch moet staan. 0 = vooraan, null = ergens erin.
+  ackMatchOffset: 0,
+
+  // Ken je het formaat nog niet maar de notify-UUID wél? Zet dit op true en
+  // élk antwoord binnen de timeout telt als bevestiging. Minder betrouwbaar.
+  anyNotificationCountsAsAck: false,
+
+  ackTimeoutMs: 3000,
+
+  // ═══ 6. OVERIG ═══════════════════════════════════════════════════════════
+  autoReconnect: true,
+};
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Hieronder niets meer aanpassen
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const els = {
+  dot: document.getElementById("dot"),
+  statusText: document.getElementById("statusText"),
+  connectBtn: document.getElementById("connectBtn"),
+  bigBtn: document.getElementById("bigBtn"),
+  offBtn: document.getElementById("offBtn"),
+  outcome: document.getElementById("outcome"),
+  configCard: document.getElementById("configCard"),
+  configIssues: document.getElementById("configIssues"),
+  envCard: document.getElementById("envCard"),
+  envDetail: document.getElementById("envDetail"),
+  diag: document.getElementById("diag"),
+  envRows: document.getElementById("envRows"),
+  configRows: document.getElementById("configRows"),
+  gattDump: document.getElementById("gattDump"),
+  logDump: document.getElementById("logDump"),
+};
+
+const state = {
+  device: null,
+  server: null,
+  writeChar: null,
+  notifyChar: null,
+  gatt: [],
+  log: [],
+  ackTimer: null,
+  awaitingAck: false,
+  busy: false,
+};
+
+const STORAGE_KEY = "kukirin.deviceId";
+
+// ── UUID-normalisatie ──────────────────────────────────────────────────────
+// Web Bluetooth wil kleine letters en een volledige 128-bit vorm. Een 16-bit
+// UUID zoals "FFE0" moet worden uitgeschreven met de Bluetooth-basis-UUID,
+// anders wordt hij niet herkend.
+function normalizeUuid(raw) {
+  if (typeof raw !== "string") return null;
+  let s = raw.trim().toLowerCase().replace(/^0x/, "");
+  if (!s) return null;
+  if (/^[0-9a-f]{4}$/.test(s)) return `0000${s}-0000-1000-8000-00805f9b34fb`;
+  if (/^[0-9a-f]{8}$/.test(s)) return `${s}-0000-1000-8000-00805f9b34fb`;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s)) return s;
+  return null;
+}
+
+const uuids = {
+  get service() { return normalizeUuid(BLEConfig.serviceUUID); },
+  get write() { return normalizeUuid(BLEConfig.writeCharacteristicUUID); },
+  get notify() { return normalizeUuid(BLEConfig.notifyCharacteristicUUID); },
+  get probes() {
+    return (BLEConfig.probeServiceUUIDs || []).map(normalizeUuid).filter(Boolean);
+  },
+  get allServices() {
+    const list = [this.service, ...this.probes].filter(Boolean);
+    return [...new Set(list)];
+  },
+};
+
+function configIssues() {
+  const issues = [];
+  if (!uuids.service) {
+    issues.push(BLEConfig.serviceUUID.trim()
+      ? "service-UUID is ingevuld maar onleesbaar — controleer het formaat (sectie 2)"
+      : "service-UUID ontbreekt (sectie 2) — in de webversie verplicht");
+  }
+  if (!uuids.write) {
+    issues.push(BLEConfig.writeCharacteristicUUID.trim()
+      ? "write-UUID is ingevuld maar onleesbaar — controleer het formaat (sectie 2)"
+      : "write-characteristic-UUID ontbreekt (sectie 2)");
+  }
+  if (!BLEConfig.safeModeOn.length) {
+    issues.push("safe-mode command-bytes ontbreken (sectie 3)");
+  }
+  return issues;
+}
+
+const isConfigured = () => configIssues().length === 0;
+
+// ── Hulpjes ────────────────────────────────────────────────────────────────
+const hex = (bytes) => Array.from(bytes).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+
+function log(text) {
+  const stamp = new Date().toLocaleTimeString("nl-NL", { hour12: false });
+  state.log.push(`${stamp}  ${text}`);
+  if (state.log.length > 300) state.log.splice(0, state.log.length - 300);
+  els.logDump.textContent = state.log.slice().reverse().join("\n") || "Leeg.";
+}
+
+function setStatus(text, kind) {
+  els.statusText.textContent = text;
+  els.dot.className = "dot" + (kind ? " " + kind : "");
+}
+
+function setOutcome(kind, head, detail) {
+  if (!kind) { els.outcome.innerHTML = ""; return; }
+  const cls = { ok: "ok-text", warn: "warn-text", err: "err-text", muted: "" }[kind] || "";
+  els.outcome.innerHTML =
+    `<span class="head ${cls}">${head}</span>` +
+    (detail ? `<span class="detail">${detail}</span>` : "");
+}
+
+function refreshButtons() {
+  const ready = !!state.writeChar && isConfigured();
+  els.bigBtn.disabled = !ready || state.busy;
+  els.offBtn.hidden = !BLEConfig.safeModeOff.length;
+  els.offBtn.disabled = !ready || state.busy;
+  els.connectBtn.hidden = !!state.server?.connected;
+}
+
+// ── Omgevingscontrole ──────────────────────────────────────────────────────
+// Web Bluetooth werkt alleen in een "secure context": https, localhost, of een
+// lokaal bestand. Op een gewoon http-adres (ook een LAN-IP) blokkeert de
+// browser de API zonder duidelijke foutmelding — vandaar deze check.
+function checkEnvironment() {
+  const hasApi = typeof navigator !== "undefined" && !!navigator.bluetooth;
+  const secure = window.isSecureContext;
+  const rows = [
+    ["Web Bluetooth", hasApi ? "beschikbaar" : "NIET beschikbaar"],
+    ["Secure context", secure ? "ja" : "NEE"],
+    ["Adres", location.protocol + "//" + (location.host || "(lokaal bestand)")],
+  ];
+  els.envRows.innerHTML = rows
+    .map(([k, v]) => `<div class="kv"><span>${k}</span><span class="${/NIET|NEE/.test(v) ? "missing" : ""}">${v}</span></div>`)
+    .join("");
+
+  if (hasApi && secure) return true;
+
+  els.envCard.hidden = false;
+  els.envDetail.innerHTML = !secure
+    ? "De pagina draait niet in een secure context. Open hem als lokaal bestand, via <code>localhost</code>, of via https — niet via een http-adres."
+    : "Deze browser ondersteunt Web Bluetooth niet.<br>• <b>iPhone:</b> gebruik de gratis app <b>Bluefy</b> (Safari en Chrome op iOS kunnen dit niet).<br>• <b>Windows:</b> gebruik Chrome of Edge.";
+  setStatus("Bluetooth niet beschikbaar", "bad");
+  els.connectBtn.disabled = true;
+  return false;
+}
+
+// ── Verbinden ──────────────────────────────────────────────────────────────
+async function connect() {
+  if (!uuids.service) {
+    setOutcome("err", "Kan niet verbinden", "Vul eerst serviceUUID in — Web Bluetooth vereist dat vooraf.");
+    return;
+  }
+  try {
+    state.busy = true;
+    refreshButtons();
+    setStatus("Apparaat kiezen…", "busy");
+
+    const prefixes = (BLEConfig.deviceNamePrefixes || []).filter(p => p && p.trim());
+    const options = prefixes.length
+      ? { filters: prefixes.map(p => ({ namePrefix: p.trim() })), optionalServices: uuids.allServices }
+      : { acceptAllDevices: true, optionalServices: uuids.allServices };
+
+    // requestDevice moet vanuit een klik komen; de browser toont zelf de kiezer.
+    const device = await navigator.bluetooth.requestDevice(options);
+    await attach(device);
+  } catch (err) {
+    if (err && err.name === "NotFoundError") {
+      setStatus("Geen apparaat gekozen", null);
+      log("Kiezer geannuleerd of niets gevonden.");
+    } else {
+      setStatus("Verbinden mislukt", "bad");
+      setOutcome("err", "Verbinden mislukt", String(err && err.message || err));
+      log("✗ verbinden mislukt: " + err);
+    }
+  } finally {
+    state.busy = false;
+    refreshButtons();
+  }
+}
+
+async function attach(device) {
+  state.device = device;
+  try { localStorage.setItem(STORAGE_KEY, device.id); } catch (_) {}
+
+  device.removeEventListener?.("gattserverdisconnected", onDisconnected);
+  device.addEventListener("gattserverdisconnected", onDisconnected);
+
+  const name = device.name || "scooter";
+  setStatus(`Verbinden met ${name}…`, "busy");
+  log(`Verbinden met ${name} (${device.id})`);
+
+  state.server = await device.gatt.connect();
+  setStatus(`${name} uitlezen…`, "busy");
+
+  await discover();
+
+  if (state.writeChar) {
+    setStatus(`Verbonden met ${name}`, "ok");
+    await sendHandshake();
+  } else {
+    setStatus("Write-characteristic niet gevonden", "bad");
+    setOutcome("err", "Niet bruikbaar", "De ingestelde write-UUID zit niet op dit apparaat. Controleer sectie 2.");
+  }
+  refreshButtons();
+}
+
+async function discover() {
+  state.gatt = [];
+  state.writeChar = null;
+  state.notifyChar = null;
+
+  for (const svcUuid of uuids.allServices) {
+    let service;
+    try {
+      service = await state.server.getPrimaryService(svcUuid);
+    } catch (_) {
+      state.gatt.push(`SERVICE ${svcUuid}  — niet aanwezig op dit apparaat`);
+      continue;
+    }
+    state.gatt.push(`SERVICE ${svcUuid}`);
+
+    let chars = [];
+    try { chars = await service.getCharacteristics(); } catch (err) {
+      state.gatt.push(`  (characteristics niet leesbaar: ${err})`);
+      continue;
+    }
+
+    for (const ch of chars) {
+      const props = Object.entries({
+        READ: ch.properties.read,
+        WRITE: ch.properties.write,
+        WRITE_NO_RESPONSE: ch.properties.writeWithoutResponse,
+        NOTIFY: ch.properties.notify,
+        INDICATE: ch.properties.indicate,
+      }).filter(([, on]) => on).map(([k]) => k).join(", ") || "-";
+
+      state.gatt.push(`  CHAR ${ch.uuid}  [${props}]`);
+
+      if (uuids.write && ch.uuid === uuids.write) {
+        state.writeChar = ch;
+        log("Write-characteristic gevonden.");
+      }
+      if (uuids.notify && ch.uuid === uuids.notify) {
+        state.notifyChar = ch;
+        try {
+          await ch.startNotifications();
+          ch.addEventListener("characteristicvaluechanged", onNotification);
+          log("Notify-characteristic gevonden, notificaties aangezet.");
+        } catch (err) {
+          log("✗ notificaties aanzetten mislukt: " + err);
+        }
+      }
+    }
+  }
+
+  els.gattDump.textContent = state.gatt.join("\n") || "Geen services gevonden.";
+}
+
+function onDisconnected() {
+  log("Verbinding verbroken.");
+  state.server = null;
+  state.writeChar = null;
+  state.notifyChar = null;
+  clearTimeout(state.ackTimer);
+  if (state.awaitingAck) {
+    state.awaitingAck = false;
+    setOutcome("err", "Mislukt", "Verbinding viel weg tijdens het versturen.");
+  }
+  setStatus("Niet verbonden", null);
+  refreshButtons();
+
+  if (BLEConfig.autoReconnect && state.device) {
+    setStatus("Opnieuw verbinden…", "busy");
+    log("Opnieuw verbinden…");
+    attach(state.device).catch(err => {
+      log("✗ herverbinden mislukt: " + err);
+      setStatus("Niet verbonden", "bad");
+      refreshButtons();
+    });
+  }
+}
+
+// ── Versturen ──────────────────────────────────────────────────────────────
+async function write(bytes, label) {
+  const data = Uint8Array.from(BLEConfig.finalize(bytes));
+  log(`→ ${label}: ${hex(data)}`);
+  const ch = state.writeChar;
+  if (BLEConfig.writeType === "withoutResponse" && ch.writeValueWithoutResponse) {
+    await ch.writeValueWithoutResponse(data);
+  } else if (ch.writeValueWithResponse) {
+    await ch.writeValueWithResponse(data);
+  } else {
+    await ch.writeValue(data); // oudere implementaties
+  }
+}
+
+async function sendHandshake() {
+  const commands = BLEConfig.handshake || [];
+  for (let i = 0; i < commands.length; i++) {
+    if (!state.writeChar) return;
+    try {
+      await write(commands[i], `handshake ${i + 1}/${commands.length}`);
+    } catch (err) {
+      log("✗ handshake-write mislukt: " + err);
+      return;
+    }
+    if (i < commands.length - 1) {
+      await new Promise(r => setTimeout(r, BLEConfig.handshakeDelayMs));
+    }
+  }
+}
+
+async function sendSafeMode(on) {
+  const payload = on ? BLEConfig.safeModeOn : BLEConfig.safeModeOff;
+  if (!payload.length) {
+    setOutcome("err", "Mislukt", "Geen command-bytes ingevuld.");
+    return;
+  }
+  if (!state.writeChar) {
+    setOutcome("err", "Mislukt", "Niet verbonden met de scooter.");
+    return;
+  }
+
+  state.busy = true;
+  refreshButtons();
+  setOutcome("muted", "Versturen…");
+
+  try {
+    await write(payload, on ? "safe mode aan" : "safe mode uit");
+    log("✓ commando verstuurd");
+
+    const canDetectAck = !!state.notifyChar &&
+      (BLEConfig.ackMatch.length > 0 || BLEConfig.anyNotificationCountsAsAck);
+
+    if (!canDetectAck) {
+      setOutcome("warn", "Verstuurd", "Commando verstuurd naar de scooter.");
+    } else {
+      state.awaitingAck = true;
+      setOutcome("muted", "Wachten op bevestiging…");
+      clearTimeout(state.ackTimer);
+      state.ackTimer = setTimeout(() => {
+        if (!state.awaitingAck) return;
+        state.awaitingAck = false;
+        setOutcome("warn", "Verstuurd", "Geen bevestiging ontvangen.");
+        log(`⚠ geen bevestiging binnen ${BLEConfig.ackTimeoutMs} ms`);
+      }, BLEConfig.ackTimeoutMs);
+    }
+  } catch (err) {
+    setOutcome("err", "Mislukt", String(err && err.message || err));
+    log("✗ write-fout: " + err);
+  } finally {
+    state.busy = false;
+    refreshButtons();
+  }
+}
+
+function isAck(bytes) {
+  const match = BLEConfig.ackMatch;
+  if (!match.length) return BLEConfig.anyNotificationCountsAsAck;
+  if (bytes.length < match.length) return false;
+
+  const at = (start) => match.every((b, i) => bytes[start + i] === b);
+  if (BLEConfig.ackMatchOffset === null) {
+    for (let s = 0; s <= bytes.length - match.length; s++) if (at(s)) return true;
+    return false;
+  }
+  const o = BLEConfig.ackMatchOffset;
+  if (o < 0 || bytes.length < o + match.length) return false;
+  return at(o);
+}
+
+function onNotification(event) {
+  const bytes = Array.from(new Uint8Array(event.target.value.buffer));
+  log(`← ${event.target.uuid}: ${hex(bytes)}`);
+  if (!state.awaitingAck || !isAck(bytes)) return;
+  clearTimeout(state.ackTimer);
+  state.awaitingAck = false;
+  setOutcome("ok", "Safe mode bevestigd", "Scooter antwoordde: " + hex(bytes));
+  log("✓ bevestiging herkend");
+}
+
+// ── Diagnose ───────────────────────────────────────────────────────────────
+function renderConfigRows() {
+  const rows = [
+    ["Service-UUID", BLEConfig.serviceUUID],
+    ["Write-UUID", BLEConfig.writeCharacteristicUUID],
+    ["Notify-UUID", BLEConfig.notifyCharacteristicUUID],
+    ["Naam-prefix", (BLEConfig.deviceNamePrefixes || []).join(", ")],
+    ["Safe-mode bytes", BLEConfig.safeModeOn.length ? hex(BLEConfig.safeModeOn) : ""],
+    ["Write-type", BLEConfig.writeType],
+  ];
+  els.configRows.innerHTML = rows.map(([k, v]) =>
+    `<div class="kv"><span>${k}</span><span class="${v ? "" : "missing"}">${v || "niet ingevuld"}</span></div>`
+  ).join("");
+}
+
+function report() {
+  return [
+    "=== Kukirin Safe Mode (web) — diagnoserapport ===",
+    "Status: " + els.statusText.textContent,
+    "User agent: " + navigator.userAgent,
+    "Secure context: " + window.isSecureContext,
+    "Web Bluetooth: " + !!navigator.bluetooth,
+    "",
+    "--- Config ---",
+    "service:  " + (BLEConfig.serviceUUID || "(leeg)"),
+    "write:    " + (BLEConfig.writeCharacteristicUUID || "(leeg)"),
+    "notify:   " + (BLEConfig.notifyCharacteristicUUID || "(leeg)"),
+    "prefix:   " + ((BLEConfig.deviceNamePrefixes || []).join(", ") || "(leeg)"),
+    "on-bytes: " + (BLEConfig.safeModeOn.length ? hex(BLEConfig.safeModeOn) : "(leeg)"),
+    "",
+    "--- Verbonden apparaat ---",
+    state.device ? `${state.device.name || "(naamloos)"}  id ${state.device.id}` : "(geen)",
+    "",
+    "--- GATT ---",
+    state.gatt.join("\n") || "(nog niets uitgelezen)",
+    "",
+    "--- Log ---",
+    state.log.join("\n") || "(leeg)",
+  ].join("\n");
+}
+
+// ── Aansluiten ─────────────────────────────────────────────────────────────
+els.connectBtn.addEventListener("click", connect);
+els.bigBtn.addEventListener("click", () => sendSafeMode(true));
+els.offBtn.addEventListener("click", () => sendSafeMode(false));
+
+document.getElementById("openDiag").addEventListener("click", () => els.diag.showModal());
+document.getElementById("closeDiag").addEventListener("click", () => els.diag.close());
+document.getElementById("clearLog").addEventListener("click", () => {
+  state.log = [];
+  els.logDump.textContent = "Leeg.";
+});
+document.getElementById("forgetBtn").addEventListener("click", () => {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  state.device = null;
+  log("Opgeslagen apparaat gewist.");
+});
+document.getElementById("copyReport").addEventListener("click", async () => {
+  const btn = document.getElementById("copyReport");
+  try {
+    await navigator.clipboard.writeText(report());
+    btn.textContent = "Gekopieerd ✓";
+  } catch (_) {
+    btn.textContent = "Kopiëren mislukt";
+  }
+  setTimeout(() => { btn.textContent = "Kopieer rapport"; }, 2000);
+});
+
+// ── Start ──────────────────────────────────────────────────────────────────
+(function init() {
+  const issues = configIssues();
+  if (issues.length) {
+    els.configCard.hidden = false;
+    els.configIssues.innerHTML = issues.map(i => `<li>${i}</li>`).join("");
+  }
+  renderConfigRows();
+  refreshButtons();
+
+  if (!checkEnvironment()) return;
+
+  // Eerder toegestaan apparaat opnieuw pakken zonder kiezer. Dit werkt alleen
+  // in browsers die getDevices() ondersteunen; lukt het niet, dan blijft de
+  // "Verbind"-knop gewoon staan. Web Bluetooth staat automatisch verbinden bij
+  // het laden van de pagina niet toe zonder eerdere toestemming — daarom is er
+  // altijd minstens één keer een klik nodig.
+  const savedId = (() => { try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; } })();
+  if (savedId && navigator.bluetooth.getDevices) {
+    navigator.bluetooth.getDevices()
+      .then(devices => {
+        const known = devices.find(d => d.id === savedId);
+        if (!known) return;
+        log("Bekend apparaat gevonden, verbinden…");
+        return attach(known);
+      })
+      .catch(err => log("Automatisch verbinden niet gelukt: " + err));
+  }
+})();
+</script>
+</body>
+</html>
