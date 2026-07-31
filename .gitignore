@@ -144,3 +144,9 @@ dist
 # Database backup artifacts
 backups/
 *.dump
+
+# Xcode (ios/)
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist

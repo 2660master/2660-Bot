@@ -1,0 +1,41 @@
+# XcodeGen-definitie. Alleen nodig als je KukirinSafeMode.xcodeproj wilt
+# regenereren (bv. na een merge-conflict in project.pbxproj):
+#
+#   brew install xcodegen
+#   cd ios/KukirinSafeMode && xcodegen generate
+#
+# Voor normaal gebruik heb je dit bestand niet nodig — open gewoon het
+# bestaande .xcodeproj.
+
+name: KukirinSafeMode
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+targets:
+  KukirinSafeMode:
+    type: application
+    platform: iOS
+    sources:
+      - path: KukirinSafeMode
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.KukirinSafeMode
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: true
+        GENERATE_INFOPLIST_FILE: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: Safe Mode
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: >-
+          Deze app gebruikt Bluetooth om verbinding te maken met je Kukirin G2
+          en de 25 km/u-begrenzer aan te zetten.
