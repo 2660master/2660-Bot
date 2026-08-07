@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+
+# Large regenerable contact sheet - run `python3 tools/preview.py` to recreate.
+preview/allframes.png
+
+# The root .gitignore excludes `dist` (Nuxt build output). The built pack zip is
+# the deliverable here, so re-include it - the directory has to be un-ignored
+# first, or git will not even look inside it.
+!dist/
+!dist/**

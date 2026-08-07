@@ -1,0 +1,30 @@
+{
+  "pack": {
+    "pack_format": 75,
+    "min_format": 75,
+    "max_format": 88,
+    "supported_formats": {
+      "min_inclusive": 75,
+      "max_inclusive": 88
+    },
+    "description": [
+      {
+        "text": "2660",
+        "color": "gold",
+        "bold": true
+      },
+      {
+        "text": " Legendary Totem\n",
+        "color": "yellow"
+      },
+      {
+        "text": "Animated aura ",
+        "color": "green"
+      },
+      {
+        "text": "• 1.21.11",
+        "color": "gray"
+      }
+    ]
+  }
+}
