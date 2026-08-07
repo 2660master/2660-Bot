@@ -9,6 +9,7 @@ Run:  python3 tools/build_pack.py
 Out:  pack/   (browsable pack tree)   dist/*.zip   (installable pack)
 """
 
+import argparse
 import json
 import math
 import os
@@ -18,7 +19,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pnglib import write_rgba  # noqa: E402
+from pnglib import read_rgba, write_rgba  # noqa: E402
 
 TAU = math.pi * 2.0
 
@@ -109,15 +110,17 @@ EMISSIVITY = {
     "em_dark":    0.95,
 }
 
-# Aura ramp: deep teal at the fringe -> emerald -> pale green -> white-hot core.
-# Deliberately cool: a gold aura on a gold totem has no contrast to give.
+# Aura ramp: cool blue-grey at the fringe -> ice -> pure white core.
+# The faint blue in the low end is deliberate. A pure grey-to-white ramp reads
+# as smoke; a trace of cool tint in the dim parts is what makes white read as
+# *light*. It is subtle enough that the aura still looks white, not blue.
 AURA_STOPS = [
-    (0.00, (0x05, 0x33, 0x42)),
-    (0.20, (0x0B, 0x8A, 0x84)),
-    (0.42, (0x1C, 0xD6, 0x92)),
-    (0.62, (0x62, 0xFF, 0xA8)),
-    (0.80, (0xC2, 0xFF, 0xC0)),
-    (0.92, (0xFF, 0xF2, 0xBA)),
+    (0.00, (0x24, 0x33, 0x4A)),
+    (0.20, (0x54, 0x70, 0x96)),
+    (0.42, (0x9C, 0xBC, 0xDE)),
+    (0.62, (0xD2, 0xE6, 0xF8)),
+    (0.80, (0xEE, 0xF7, 0xFF)),
+    (0.92, (0xFF, 0xFF, 0xFF)),
     (1.00, (0xFF, 0xFF, 0xFF)),
 ]
 
@@ -214,6 +217,99 @@ def build_base():
                     emis[i] = EMISSIVITY[role]
                     dark[i] = is_outline
     return base, mask, emis, dark
+
+
+def build_base_from_png(path):
+    """Use a custom totem sprite instead of the built-in vanilla art.
+
+    Accepts any square PNG whose size divides 64 (16x16, 32x32, 64x64). Roles
+    are inferred rather than hand-assigned: luminance drives how strongly a
+    pixel picks up the aura, and the darkest pixels sitting on the silhouette
+    border are treated as outline and kept unlit.
+
+    Returns (base, mask, emis, dark, cell) where `cell` is how many canvas
+    pixels one source pixel covers - the bevel works at that granularity so the
+    art keeps its blocky pixel-art read.
+    """
+    sw, sh, px = read_rgba(path)
+    if sw != sh:
+        raise SystemExit("source must be square, got %dx%d" % (sw, sh))
+    if S % sw:
+        raise SystemExit(
+            "source size %d does not divide the %d canvas; use 16, 32 or 64"
+            % (sw, S)
+        )
+    cell = S // sw
+
+    def src(cx, cy):
+        """(r, g, b, a) at source coords, or None outside / fully transparent."""
+        if cx < 0 or cy < 0 or cx >= sw or cy >= sw:
+            return None
+        o = (cy * sw + cx) * 4
+        if px[o + 3] < 8:
+            return None
+        return px[o], px[o + 1], px[o + 2], px[o + 3]
+
+    def lum(c):
+        return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255.0
+
+    base = [(0.0, 0.0, 0.0)] * (S * S)
+    mask = [False] * (S * S)
+    emis = [0.0] * (S * S)
+    dark = [False] * (S * S)
+
+    for cy in range(sw):
+        for cx in range(sw):
+            c = src(cx, cy)
+            if c is None:
+                continue
+            r, g, b, _a = c
+            light = lum(c)
+            sides = ((0, -1), (0, 1), (-1, 0), (1, 0))
+            on_border = any(src(cx + dx, cy + dy) is None for dx, dy in sides)
+            # Dark pixels on the silhouette edge are the outline: they hold the
+            # shape, so they stay unlit no matter how bright the aura gets.
+            is_outline = on_border and light < 0.34
+            # Bright materials drink the light, dark ones barely do.
+            e = 0.05 + 0.95 * (light ** 1.3)
+
+            def open_side(nx, ny):
+                n = src(nx, ny)
+                return n is None or (lum(n) < 0.34 and not is_outline)
+
+            up = open_side(cx, cy - 1)
+            down = open_side(cx, cy + 1)
+            left = open_side(cx - 1, cy)
+            right = open_side(cx + 1, cy)
+
+            for sy in range(cell):
+                for sx in range(cell):
+                    k = 1.0
+                    if not is_outline and cell > 1:
+                        if up and sy == 0:
+                            k *= 1.13
+                        elif up and sy == 1 and cell > 2:
+                            k *= 1.05
+                        if down and sy == cell - 1:
+                            k *= 0.70
+                        elif down and sy == cell - 2 and cell > 2:
+                            k *= 0.86
+                        if left and sx == 0:
+                            k *= 1.07
+                        if right and sx == cell - 1:
+                            k *= 0.82
+                    elif is_outline and cell > 1:
+                        if (up and sy == 0) or (down and sy == cell - 1):
+                            k *= 0.80
+                        if (left and sx == 0) or (right and sx == cell - 1):
+                            k *= 0.85
+
+                    i = (cy * cell + sy) * S + (cx * cell + sx)
+                    base[i] = (min(255.0, r * k), min(255.0, g * k), min(255.0, b * k))
+                    mask[i] = True
+                    emis[i] = e
+                    dark[i] = is_outline
+    return base, mask, emis, dark, cell
 
 
 def dist_to(seed, w, h):
@@ -638,7 +734,9 @@ def render_frame(f, base, mask, emis, dark, dist_out, dist_in, edge_pts, parts, 
         for lx, ly, lw in LEAF_SHAPE:
             sx = xx + (-lx if p["flip"] else lx)
             sy = yy + ly
-            leaf_col = (0x54 + 40 * lw, 0xD8 + 30 * lw, 0x6A + 45 * lw)
+            # Desaturated to match the white aura - still reads as a leaf by
+            # its shape, without dragging green back into the palette.
+            leaf_col = (0xC6 + 30 * lw, 0xDA + 22 * lw, 0xE4 + 18 * lw)
             fr.splat(sx, sy, 1.05, leaf_col, alpha * lw * 0.40)
         fr.splat(xx, yy, 2.1, aura_color(0.42), alpha * 0.16)
 
@@ -821,10 +919,16 @@ def write_text(path, text):
         fh.write(text)
 
 
-def main():
+def main(source=None):
     print("2660 Legendary Totem - building for MC 1.21.11 (pack_format %d)" % PACK_FORMAT)
 
-    base, mask, emis, dark = build_base()
+    if source:
+        base, mask, emis, dark, cell = build_base_from_png(source)
+        print("  art       : %s (1 source pixel = %dx%d canvas pixels)"
+              % (os.path.relpath(source, ROOT), cell, cell))
+    else:
+        base, mask, emis, dark = build_base()
+        print("  art       : built-in vanilla-derived totem")
     dist_out = dist_to(mask, S, S)
     inv_mask = [not m for m in mask]
     dist_in = dist_to(inv_mask, S, S)
@@ -961,4 +1065,10 @@ WHAT IT TOUCHES
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument(
+        "--source", metavar="PNG",
+        help="custom totem sprite to use instead of the built-in art; "
+             "square PNG sized 16, 32 or 64",
+    )
+    main(ap.parse_args().source)

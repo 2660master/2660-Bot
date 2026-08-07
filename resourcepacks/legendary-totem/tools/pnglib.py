@@ -41,3 +41,95 @@ def write_rgba(path, width, height, pixels):
     with open(path, "wb") as fh:
         fh.write(out)
     return len(out)
+
+
+def read_rgba(path):
+    """Read a PNG and return (width, height, rgba_bytearray).
+
+    Handles the colour types an image editor actually emits for pixel art:
+    truecolour, truecolour+alpha, greyscale and palette (with tRNS).
+    """
+    data = open(path, "rb").read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("%s is not a PNG" % path)
+
+    i = 8
+    idat = b""
+    width = height = depth = ctype = None
+    palette = trns = None
+    while i < len(data):
+        ln = struct.unpack(">I", data[i:i + 4])[0]
+        tag = data[i + 4:i + 8]
+        body = data[i + 8:i + 8 + ln]
+        i += 12 + ln
+        if tag == b"IHDR":
+            width, height, depth, ctype, _c, _f, interlace = struct.unpack(
+                ">IIBBBBB", body
+            )
+            if interlace:
+                raise ValueError("interlaced PNGs are not supported: %s" % path)
+            if depth != 8:
+                raise ValueError(
+                    "%s is %d-bit; re-export as 8-bit per channel" % (path, depth)
+                )
+        elif tag == b"IDAT":
+            idat += body
+        elif tag == b"PLTE":
+            palette = body
+        elif tag == b"tRNS":
+            trns = body
+        elif tag == b"IEND":
+            break
+
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
+    raw = zlib.decompress(idat)
+    stride = width * channels
+    flat = bytearray()
+    prev = bytearray(stride)
+    pos = 0
+    for _y in range(height):
+        ftype = raw[pos]
+        pos += 1
+        line = bytearray(raw[pos:pos + stride])
+        pos += stride
+        if ftype:
+            for x in range(stride):
+                a = line[x - channels] if x >= channels else 0
+                b = prev[x]
+                c = prev[x - channels] if x >= channels else 0
+                if ftype == 1:
+                    line[x] = (line[x] + a) & 255
+                elif ftype == 2:
+                    line[x] = (line[x] + b) & 255
+                elif ftype == 3:
+                    line[x] = (line[x] + (a + b) // 2) & 255
+                elif ftype == 4:
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                    line[x] = (line[x] + pr) & 255
+        flat += line
+        prev = line
+
+    out = bytearray(width * height * 4)
+    for n in range(width * height):
+        s = n * channels
+        o = n * 4
+        if ctype == 6:
+            out[o:o + 4] = flat[s:s + 4]
+        elif ctype == 2:
+            out[o:o + 3] = flat[s:s + 3]
+            out[o + 3] = 255
+        elif ctype == 0:
+            v = flat[s]
+            out[o] = out[o + 1] = out[o + 2] = v
+            out[o + 3] = 255
+        elif ctype == 4:
+            v = flat[s]
+            out[o] = out[o + 1] = out[o + 2] = v
+            out[o + 3] = flat[s + 1]
+        elif ctype == 3:
+            idx = flat[s]
+            out[o:o + 3] = palette[idx * 3:idx * 3 + 3]
+            out[o + 3] = trns[idx] if trns and idx < len(trns) else 255
+    return width, height, out

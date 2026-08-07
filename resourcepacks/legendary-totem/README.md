@@ -28,7 +28,7 @@ effect with no client mods:
 - **Energy that flows across the surface** — a travelling light/shade field plus
   a narrow crest that sweeps over the totem, so different areas brighten and
   darken as the loop runs
-- **Four emerald energy ribbons** wrapping around the totem, dimming as they
+- **Four white energy ribbons** wrapping around the totem, dimming as they
   pass behind it to sell the 3D wrap
 - **Glowing edges** — a rim light just inside the silhouette and a tight halo
   hugging it from outside, both riding the same flow
@@ -44,8 +44,12 @@ effect with no client mods:
 
 Some decisions worth knowing if you want to tweak it:
 
-- **The aura is emerald/teal on purpose.** A gold aura on a gold totem gives no
-  contrast. Cool light against the warm gold body is what makes it pop.
+- **The aura is white, with a trace of cool blue in its dim end.** A pure
+  grey-to-white ramp reads as smoke rather than light; a little cool tint in the
+  shadows is what sells it as a glow. It is subtle enough to still look white.
+- **Aura colour and totem colour must not match.** Whatever palette you set,
+  keep value or temperature contrast between the two — an early pass had a gold
+  aura on a gold totem and the totem simply drowned in its own light.
 - **Vanilla's `#85400F` does double duty** as both the silhouette border and
   interior shadow. The generator splits the two so the border can go near-black
   for contrast without punching holes through the middle of the totem.
@@ -67,6 +71,31 @@ No dependencies — the generator ships its own PNG encoder.
 python3 tools/build_pack.py    # writes pack/ and dist/*.zip
 python3 tools/preview.py       # writes preview/ review sheets
 ```
+
+### Using your own totem art
+
+```bash
+python3 tools/build_pack.py --source path/to/your_totem.png
+```
+
+The source must be a **square PNG sized 16×16, 32×32 or 64×64** (it has to
+divide the 64px canvas), 8-bit per channel, with a transparent background.
+Anything else is rejected with an explanatory error rather than silently
+mangled.
+
+Roles are inferred instead of hand-assigned, so any art works:
+
+- **Luminance drives emissivity** — bright materials drink the light, dark ones
+  barely do
+- **Dark pixels on the silhouette edge become the outline** and are kept unlit,
+  so the shape holds no matter how bright the aura gets
+- **The bevel works at source-pixel granularity**, so a 16×16 source keeps its
+  chunky read while still getting sub-pixel rim shading
+
+Your colours are used exactly as drawn — `PALETTE` only applies to the built-in
+art. One caveat: if your totem is mostly white or light grey, a white aura will
+have little to push against. Either keep a strong dark outline in the art, or
+shift `AURA_STOPS` cooler so the glow separates from the body.
 
 | File | Purpose |
 |---|---|
