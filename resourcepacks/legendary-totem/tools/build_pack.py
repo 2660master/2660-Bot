@@ -115,11 +115,11 @@ EMISSIVITY = {
 # as smoke; a trace of cool tint in the dim parts is what makes white read as
 # *light*. It is subtle enough that the aura still looks white, not blue.
 AURA_STOPS = [
-    (0.00, (0x24, 0x33, 0x4A)),
-    (0.20, (0x54, 0x70, 0x96)),
-    (0.42, (0x9C, 0xBC, 0xDE)),
-    (0.62, (0xD2, 0xE6, 0xF8)),
-    (0.80, (0xEE, 0xF7, 0xFF)),
+    (0.00, (0x14, 0x28, 0x4C)),
+    (0.20, (0x36, 0x66, 0xB4)),
+    (0.42, (0x74, 0xB4, 0xF2)),
+    (0.62, (0xBC, 0xE0, 0xFF)),
+    (0.80, (0xE8, 0xF5, 0xFF)),
     (0.92, (0xFF, 0xFF, 0xFF)),
     (1.00, (0xFF, 0xFF, 0xFF)),
 ]
@@ -270,6 +270,12 @@ def build_base_from_png(path):
             # Dark pixels on the silhouette edge are the outline: they hold the
             # shape, so they stay unlit no matter how bright the aura gets.
             is_outline = on_border and light < 0.34
+            # Pale art carries no dark rim of its own, so a white totem would
+            # dissolve straight into a white aura. Darken its outward-facing
+            # sub-pixels into a keyline that holds the shape - a quarter of a
+            # source pixel, and the difference between a readable sprite and a
+            # glowing blob.
+            keyline = on_border and not is_outline and light > 0.34
             # Bright materials drink the light, dark ones barely do.
             e = 0.05 + 0.95 * (light ** 1.3)
 
@@ -277,10 +283,17 @@ def build_base_from_png(path):
                 n = src(nx, ny)
                 return n is None or (lum(n) < 0.34 and not is_outline)
 
+            def outside(nx, ny):
+                return src(nx, ny) is None
+
             up = open_side(cx, cy - 1)
             down = open_side(cx, cy + 1)
             left = open_side(cx - 1, cy)
             right = open_side(cx + 1, cy)
+            k_up = outside(cx, cy - 1)
+            k_down = outside(cx, cy + 1)
+            k_left = outside(cx - 1, cy)
+            k_right = outside(cx + 1, cy)
 
             for sy in range(cell):
                 for sx in range(cell):
@@ -304,11 +317,18 @@ def build_base_from_png(path):
                         if (left and sx == 0) or (right and sx == cell - 1):
                             k *= 0.85
 
+                    on_key = keyline and cell > 1 and (
+                        (k_up and sy == 0) or (k_down and sy == cell - 1)
+                        or (k_left and sx == 0) or (k_right and sx == cell - 1)
+                    )
+                    if on_key:
+                        k *= 0.34
+
                     i = (cy * cell + sy) * S + (cx * cell + sx)
                     base[i] = (min(255.0, r * k), min(255.0, g * k), min(255.0, b * k))
                     mask[i] = True
-                    emis[i] = e
-                    dark[i] = is_outline
+                    emis[i] = 0.05 if on_key else e
+                    dark[i] = is_outline or on_key
     return base, mask, emis, dark, cell
 
 
