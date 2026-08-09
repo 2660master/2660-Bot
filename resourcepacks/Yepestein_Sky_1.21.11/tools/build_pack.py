@@ -232,6 +232,48 @@ def make_moon(n=128, phase=1.0, waning=False):
     return np.dstack([rgb, a])
 
 
+def make_loading_logo():
+    """Replacement for gui/title/mojangstudios.png (the startup loading screen).
+
+    The vanilla file is a 512x512 white alpha mask holding the wordmark cut in
+    two: the top 512x256 is the LEFT half of the logo and the bottom 512x256 the
+    RIGHT half; the game blits them side by side into one 1024x256 image.
+    Verified by reassembling the vanilla texture, which reads "MOJANG STUDIOS".
+    So the art is drawn at 1024x256 and then split the same way.
+
+    Kept white, like vanilla, because the loading overlay tints this texture -
+    a coloured version would not survive the tint.
+    """
+    W, H, ss = 1024, 256, 3
+    probe = ImageDraw.Draw(Image.new("L", (8, 8)))
+    size = 200 * ss
+    for _ in range(60):
+        f = ImageFont.truetype(FONT, size)
+        bb = probe.textbbox((0, 0), WORDMARK, font=f)
+        if abs((bb[2] - bb[0]) / ss - 880) < 4:
+            break
+        size = max(8, int(round(size * 880 / max((bb[2] - bb[0]) / ss, 1e-6))))
+    f = ImageFont.truetype(FONT, size)
+    bb = probe.textbbox((0, 0), WORDMARK, font=f)
+
+    mask = Image.new("L", (W * ss, H * ss), 0)
+    ImageDraw.Draw(mask).text(
+        ((W * ss - (bb[2] - bb[0])) // 2 - bb[0],
+         (H * ss - (bb[3] - bb[1])) // 2 - bb[1]), WORDMARK, font=f, fill=255)
+    mask = mask.resize((W, H), Image.LANCZOS)
+
+    core = np.asarray(mask).astype(np.float32) / 255.0
+    halo = np.asarray(mask.filter(ImageFilter.GaussianBlur(9))).astype(np.float32) / 255.0
+    alpha = np.clip(core + halo * 0.30, 0.0, 1.0)
+    flat = np.ones((H, W, 3), dtype=np.float32)
+
+    logo = np.dstack([flat, alpha])
+    out = np.zeros((512, 512, 4), dtype=np.float32)
+    out[0:256, :, :] = logo[:, 0:512]      # top    = left half
+    out[256:512, :, :] = logo[:, 512:1024]  # bottom = right half
+    return out
+
+
 def make_end_sky(n=128, tint=(0.30, 0.42, 0.72)):
     rng = np.random.default_rng(7)
     base = np.zeros((n, n), dtype=np.float32)
@@ -399,6 +441,9 @@ def main(src_dir, out_dir):
         to_png(make_moon(128, ph, wan),
                os.path.join(env, "celestial", "moon", f"{nm}.png"), "RGBA")
     to_png(make_end_sky(), os.path.join(env, "end_sky.png"))
+    to_png(make_loading_logo(),
+           os.path.join(A, "minecraft", "textures", "gui", "title", "mojangstudios.png"),
+           "RGBA")
 
     # ---- title-screen panorama (pure vanilla, no mods needed) --------------
     print("== rendering title-screen panorama ==")

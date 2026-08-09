@@ -35,6 +35,8 @@ Daarom levert dit pack twee dingen tegelijk:
      - eigen End-sky            (textures/environment/end_sky.png)
      - titelscherm-panorama in jouw sky, met "Yepestein" erin
        (textures/gui/title/background/panorama_0..5.png)
+     - "Yepestein" op het opstart-laadscherm
+       (textures/gui/title/mojangstudios.png)
 
   B. VOLLEDIGE DYNAMISCHE CUSTOM SKY - met een gratis, vanilla-compatibele mod
      Installeer EEN van deze twee (allebei tegelijk hoeft niet):
@@ -138,6 +140,7 @@ assets/minecraft/textures/environment/celestial/sun.png
 assets/minecraft/textures/environment/celestial/moon/*.png      (8 fases)
 assets/minecraft/textures/environment/end_sky.png
 assets/minecraft/textures/gui/title/background/panorama_0..5.png
+assets/minecraft/textures/gui/title/mojangstudios.png           opstart-laadscherm
 assets/minecraft/optifine/sky/world0/sky1..sky6.properties + .png
   (elke .properties verwijst met source=./skyN.png naar zijn eigen texture)
 assets/nuit/sky/*.json
@@ -149,6 +152,21 @@ automatisch mee met de lucht, dus ze passen vanzelf bij de nieuwe sky.
 Let op: de zon- en maanpaden (environment/celestial/...) zijn NIEUW in 1.21.11.
 In 1.21.10 en ouder heten die bestanden environment/sun.png en
 environment/moon_phases.png. Dit pack is dus specifiek voor 1.21.11.
+
+
+OPSTART-LAADSCHERM
+------------------
+Het Mojang-logo op het laadscherm bij het opstarten is vervangen door
+"Yepestein". Dat bestand is een 512x512 masker waarin het woordmerk in tweeen
+is geknipt: de bovenste 512x256 is de LINKERhelft, de onderste 512x256 de
+RECHTERhelft, en de game plakt ze naast elkaar tot een beeld van 1024x256.
+De tekst is wit gehouden, net als vanilla, omdat de game deze texture inkleurt.
+
+De tekst DRAAIT niet, en dat kan ook niet met een resource pack. Deze texture
+zit niet in de GUI-atlas (assets/minecraft/atlases/gui.json pakt alleen
+gui/sprites en mob_effect), dus animatie via .mcmeta werkt er niet op, en een
+resource pack heeft sowieso geen manier om een GUI-texture te roteren.
+Draaiende tekst zou een client-mod vereisen.
 
 
 CREDITS
