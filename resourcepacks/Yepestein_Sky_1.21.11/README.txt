@@ -139,6 +139,7 @@ assets/minecraft/textures/environment/celestial/moon/*.png      (8 fases)
 assets/minecraft/textures/environment/end_sky.png
 assets/minecraft/textures/gui/title/background/panorama_0..5.png
 assets/minecraft/optifine/sky/world0/sky1..sky6.properties + .png
+  (elke .properties verwijst met source=./skyN.png naar zijn eigen texture)
 assets/nuit/sky/*.json
 assets/yepestein/textures/sky/*.png
 

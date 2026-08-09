@@ -358,8 +358,11 @@ def main(src_dir, out_dir):
         json.dump(doc, fh, indent=2)
 
     # ---- OptiFine / Skyboxify ---------------------------------------------
-    # Each skyN.png sits next to its skyN.properties, so no "source=" line is
-    # needed - the most widely supported spelling of the OptiFine format.
+    # "source=" is MANDATORY, not optional. OptiFine falls back to the sibling
+    # skyN.png when it is absent, but Skyboxify's SkyboxParser.parseSourceTexture
+    # returns null on a missing source and the whole layer is then discarded --
+    # silently, leaving a vanilla sky. "./skyN.png" is the relative form that
+    # both engines accept.
     # Clock: 06:00 = tick 0 (sunrise), 12:00 = 6000, 18:00 = 12000, 00:00 = 18000.
     print("== writing OptiFine/Skyboxify sky layers ==")
     of_props = [
@@ -373,6 +376,7 @@ def main(src_dir, out_dir):
     for fname, note, blend, fade in of_props:
         lines = [
             f"# Yepestein Sky - {note}",
+            f"source=./{fname}.png",
             f"blend={blend}",
             "rotate=false",
             "speed=0.0",
