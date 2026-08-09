@@ -5,7 +5,7 @@
 
 INSTALLEREN
 -----------
-1. Zet Yepestein_Sky_1.21.11.zip in je resourcepacks-map:
+1. Zet "Yepestein Sky.zip" in je resourcepacks-map:
       Windows :  %appdata%\.minecraft\resourcepacks
       macOS   :  ~/Library/Application Support/minecraft/resourcepacks
       Linux   :  ~/.minecraft/resourcepacks

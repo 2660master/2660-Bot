@@ -10,7 +10,7 @@ inside the ZIP; this file covers how it is made.
 cd tools
 python3 build_pack.py ../source-images ../build      # needs numpy + pillow
 python3 preview.py                                   # verification renders
-cd ../build && zip -r -9 -X ../Yepestein_Sky_1.21.11.zip .
+cd ../build && zip -r -9 -X "../Yepestein Sky.zip" .
 ```
 
 ## Why the sky is not pure vanilla
