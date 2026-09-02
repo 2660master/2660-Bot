@@ -323,14 +323,14 @@ func startHotkey() {
 	go func() {
 		runtime.LockOSThread()
 		var cb uintptr
-		cb = syscall.NewCallback(func(nCode int32, wParam uintptr, lParam uintptr) uintptr {
-			if nCode == 0 && (wParam == wmKeyDown || wParam == wmSysKeyDown) {
+		cb = syscall.NewCallback(func(nCode uintptr, wParam uintptr, lParam uintptr) uintptr {
+			if int(nCode) == 0 && (wParam == wmKeyDown || wParam == wmSysKeyDown) {
 				vk := *(*uint32)(unsafe.Pointer(lParam)) // KBDLLHOOKSTRUCT.vkCode
 				if vk == vkHome {
 					mw.Synchronize(openLocked)
 				}
 			}
-			r, _, _ := procCallNextHook.Call(0, uintptr(nCode), wParam, lParam)
+			r, _, _ := procCallNextHook.Call(0, nCode, wParam, lParam)
 			return r
 		})
 		procSetWindowsHook.Call(whKeyboardLL, cb, 0, 0)
@@ -402,6 +402,7 @@ func main() {
 		}
 		ni.SetToolTip("Claude 2660 — druk op Home om te openen")
 		ni.SetVisible(true)
+		ni.ShowInfo("Claude 2660 draait", "Druk op de Home-toets om te openen. Rechtsklik dit icoon om af te sluiten.")
 		ni.MouseDown().Attach(func(x, y int, button walk.MouseButton) {
 			if button == walk.LeftButton {
 				mw.Synchronize(openLocked)
