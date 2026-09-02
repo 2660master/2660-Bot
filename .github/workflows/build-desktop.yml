@@ -1,0 +1,41 @@
+name: Build Claude 2660 (.exe)
+
+# Bouwt automatisch een Windows .exe van de desktop-app in de map `desktop/`.
+# Start handmatig via het tabblad "Actions" op GitHub, of bij een push naar desktop/.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ["**"]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-desktop.yml"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows installer + portable .exe
+        run: npm run dist
+
+      - name: Upload .exe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Claude-2660-windows
+          path: |
+            desktop/release/*.exe
+          if-no-files-found: error

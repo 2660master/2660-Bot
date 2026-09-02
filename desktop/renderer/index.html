@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+    />
+    <title>Claude 2660</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- ===== LOCK SCREEN ===== -->
+    <section id="lock" class="screen">
+      <div class="lock-card">
+        <div class="lock-icon">🔒</div>
+        <h1>Claude 2660</h1>
+        <p class="hint">Voer je code in om verder te gaan</p>
+
+        <div id="dots" class="dots">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div id="lock-error" class="lock-error"></div>
+
+        <div class="keypad">
+          <button data-k="1">1</button>
+          <button data-k="2">2</button>
+          <button data-k="3">3</button>
+          <button data-k="4">4</button>
+          <button data-k="5">5</button>
+          <button data-k="6">6</button>
+          <button data-k="7">7</button>
+          <button data-k="8">8</button>
+          <button data-k="9">9</button>
+          <button data-k="clear" class="secondary">C</button>
+          <button data-k="0">0</button>
+          <button data-k="back" class="secondary">⌫</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SETUP: API KEY (first run) ===== -->
+    <section id="setup" class="screen hidden">
+      <div class="setup-card">
+        <h1>Eenmalige instelling</h1>
+        <p class="hint">
+          Om met Claude te chatten heb je een Anthropic API-sleutel nodig.
+          Maak er gratis een aan op
+          <strong>console.anthropic.com</strong> → API Keys, en plak hem hieronder.
+          De sleutel wordt alleen lokaal op deze pc opgeslagen.
+        </p>
+        <input
+          id="key-input"
+          type="password"
+          placeholder="sk-ant-..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div id="setup-error" class="lock-error"></div>
+        <button id="key-save" class="primary">Opslaan en doorgaan</button>
+      </div>
+    </section>
+
+    <!-- ===== CHAT ===== -->
+    <section id="chat" class="screen hidden">
+      <header class="chat-header">
+        <span class="dot"></span>
+        <span class="title">Claude 2660</span>
+        <button id="new-chat" title="Nieuw gesprek">＋</button>
+        <button id="lock-btn" title="Vergrendelen">🔒</button>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <form id="composer" class="composer">
+        <textarea
+          id="input"
+          rows="1"
+          placeholder="Typ een bericht…  (Enter = verzenden)"
+        ></textarea>
+        <button id="send" type="submit" title="Verzenden">➤</button>
+      </form>
+    </section>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
