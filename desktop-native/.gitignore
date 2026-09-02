@@ -1,0 +1,4 @@
+# generated / build artifacts
+*.exe
+*.ico
+*.syso
