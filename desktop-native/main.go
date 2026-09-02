@@ -53,7 +53,7 @@ func configPath() string {
 	if err != nil {
 		dir, _ = os.UserHomeDir()
 	}
-	d := filepath.Join(dir, "Claude2660")
+	d := filepath.Join(dir, "FPSBooster")
 	os.MkdirAll(d, 0700)
 	return filepath.Join(d, "config.json")
 }
@@ -198,7 +198,7 @@ func askPin() bool {
 
 	Dialog{
 		AssignTo:      &dlg,
-		Title:         "Claude 2660 — code",
+		Title:         "FPS Booster",
 		Icon:          appIcon,
 		DefaultButton: &ok,
 		CancelButton:  &cancel,
@@ -351,7 +351,7 @@ func main() {
 
 	err = (MainWindow{
 		AssignTo: &mw,
-		Title:    "Claude 2660",
+		Title:    "FPS Booster",
 		Icon:     appIcon,
 		Visible:  false,
 		Size:     Size{Width: 460, Height: 640},
@@ -400,9 +400,9 @@ func main() {
 		if appIcon != nil {
 			ni.SetIcon(appIcon)
 		}
-		ni.SetToolTip("Claude 2660 — druk op Home om te openen")
+		ni.SetToolTip("FPS Booster — druk op Home om te openen")
 		ni.SetVisible(true)
-		ni.ShowInfo("Claude 2660 draait", "Druk op de Home-toets om te openen. Rechtsklik dit icoon om af te sluiten.")
+		ni.ShowInfo("FPS Booster draait", "Druk op de Home-toets om te openen. Rechtsklik dit icoon om af te sluiten.")
 		ni.MouseDown().Attach(func(x, y int, button walk.MouseButton) {
 			if button == walk.LeftButton {
 				mw.Synchronize(openLocked)
